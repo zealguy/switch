@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (Default Deny All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable, hardened global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Checking if user is an admin or the bootstrapped super owner kwanair@gmail.com
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'kwanair@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Entities validation helpers
+    function isValidProduct(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.name is string && data.name.size() <= 200
+          && data.category is string && data.category.size() <= 100
+          && data.brand is string && data.brand.size() <= 100
+          && data.price is number && data.price >= 0
+          && data.rating is number && data.rating >= 0 && data.rating <= 5
+          && data.inventory is number && data.inventory >= 0;
+    }
+
+    function isValidRepairBooking(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.customerName is string && data.customerName.size() <= 100
+          && data.phoneNumber is string && data.phoneNumber.size() <= 30
+          && data.deviceType is string && (data.deviceType == 'Smartphone' || data.deviceType == 'Laptop' || data.deviceType == 'Tablet' || data.deviceType == 'Other')
+          && data.brand is string && data.brand.size() <= 100
+          && data.problemDescription is string && data.problemDescription.size() <= 1000
+          && data.preferredDate is string && data.preferredDate.size() <= 30
+          && data.status is string && (data.status == 'Received' || data.status == 'Diagnosing' || data.status == 'Parts Ordered' || data.status == 'Repaired' || data.status == 'Ready' || data.status == 'Delivered')
+          && data.createdAt is string && data.createdAt.size() <= 50;
+    }
+
+    function isValidBlogPost(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.title is string && data.title.size() <= 200
+          && data.category is string && data.category.size() <= 100
+          && data.excerpt is string && data.excerpt.size() <= 500
+          && data.content is string && data.content.size() <= 50000
+          && data.image is string && data.image.size() <= 1000
+          && data.author is string && data.author.size() <= 100
+          && data.date is string && data.date.size() <= 30
+          && data.readTime is string && data.readTime.size() <= 30;
+    }
+
+    function isValidUser(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.email is string && data.email.size() <= 150
+          && data.name is string && data.name.size() <= 100
+          && data.loyaltyPoints is number && data.loyaltyPoints >= 0
+          && data.referralCode is string && data.referralCode.size() <= 50;
+    }
+
+    function isValidOrder(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.customerName is string && data.customerName.size() <= 100
+          && data.phoneNumber is string && data.phoneNumber.size() <= 30
+          && data.deliveryAddress is string && data.deliveryAddress.size() <= 500
+          && data.totalAmount is number && data.totalAmount >= 0
+          && data.paymentMethod is string && data.paymentMethod.size() <= 100
+          && data.paymentStatus is string && (data.paymentStatus == 'Pending' || data.paymentStatus == 'Paid' || data.paymentStatus == 'Failed')
+          && data.orderStatus is string && (data.orderStatus == 'Processing' || data.orderStatus == 'Shipped' || data.orderStatus == 'Out for Delivery' || data.orderStatus == 'Delivered' || data.orderStatus == 'Cancelled')
+          && data.createdAt is string && data.createdAt.size() <= 50
+          && data.trackingNumber is string && data.trackingNumber.size() <= 100;
+    }
+
+    function isValidCoupon(data) {
+      return data.code is string && data.code.size() <= 50
+          && data.discountType is string && (data.discountType == 'percentage' || data.discountType == 'fixed')
+          && data.value is number && data.value >= 0
+          && data.expiryDate is string && data.expiryDate.size() <= 30;
+    }
+
+    function isValidSettings(data) {
+      return data.storeName is string && data.storeName.size() <= 100
+          && data.contactPhone is string && data.contactPhone.size() <= 30
+          && data.contactWhatsapp is string && data.contactWhatsapp.size() <= 30
+          && data.contactEmail is string && data.contactEmail.size() <= 150
+          && data.address is string && data.address.size() <= 500
+          && data.hours is string && data.hours.size() <= 200
+          && data.deliveryFeeAccra is number && data.deliveryFeeAccra >= 0
+          && data.deliveryFeeOther is number && data.deliveryFeeOther >= 0
+          && data.referralPoints is number && data.referralPoints >= 0;
+    }
+
+    // Rule matches for each collection
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidProduct(request.resource.data);
+    }
+
+    match /repairs/{repairId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.phoneNumber == request.auth.token.phone_number);
+      allow create: if isValidRepairBooking(request.resource.data);
+      allow update, delete: if isAdmin() && isValidProduct(request.resource.data);
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidOrder(request.resource.data);
+      allow update, delete: if isAdmin() && isValidOrder(request.resource.data);
+    }
+
+    match /blogs/{blogId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidBlogPost(request.resource.data);
+    }
+
+    match /users/{userId} {
+      allow read: if isAdmin() || isOwner(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (
+        !request.resource.data.keys().contains('isAdmin') || 
+        request.resource.data.isAdmin == resource.data.isAdmin
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidCoupon(request.resource.data);
+    }
+
+    match /settings/{settingsId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidSettings(request.resource.data);
+    }
+  }
+}

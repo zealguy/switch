@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Electronic product available in inventory",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "brand": { "type": "string" },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "rating": { "type": "number" },
+        "images": { "type": "array" },
+        "description": { "type": "string" },
+        "tags": { "type": "array" },
+        "inventory": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "deal": { "type": "boolean" },
+        "reviews": { "type": "array" }
+      },
+      "required": ["id", "name", "category", "brand", "price", "rating", "inventory"]
+    },
+    "RepairBooking": {
+      "title": "RepairBooking",
+      "description": "A customer technical repair booking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "customerName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "deviceType": { "type": "string", "enum": ["Smartphone", "Laptop", "Tablet", "Other"] },
+        "brand": { "type": "string" },
+        "problemDescription": { "type": "string" },
+        "preferredDate": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["Received", "Diagnosing", "Parts Ordered", "Repaired", "Ready", "Delivered"] },
+        "createdAt": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["id", "customerName", "phoneNumber", "deviceType", "brand", "problemDescription", "preferredDate", "status", "createdAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Tech news and electronics guide blog post",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "excerpt": { "type": "string" },
+        "content": { "type": "string" },
+        "image": { "type": "string" },
+        "author": { "type": "string" },
+        "date": { "type": "string" },
+        "readTime": { "type": "string" }
+      },
+      "required": ["id", "title", "category", "excerpt", "content", "image", "author", "date", "readTime"]
+    },
+    "User": {
+      "title": "User",
+      "description": "App user and customer loyalty profile",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "address": { "type": "string" },
+        "loyaltyPoints": { "type": "number" },
+        "referralCode": { "type": "string" },
+        "isAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "email", "name", "loyaltyPoints", "referralCode"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order registry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "deliveryAddress": { "type": "string" },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "discountApplied": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "orderStatus": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "trackingNumber": { "type": "string" }
+      },
+      "required": ["id", "customerName", "phoneNumber", "deliveryAddress", "items", "totalAmount", "paymentMethod", "paymentStatus", "orderStatus", "createdAt", "trackingNumber"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Store discount coupon",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "discountType": { "type": "string", "enum": ["percentage", "fixed"] },
+        "value": { "type": "number" },
+        "minSpend": { "type": "number" },
+        "expiryDate": { "type": "string" }
+      },
+      "required": ["code", "discountType", "value", "expiryDate"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global store configuration options",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "contactWhatsapp": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "address": { "type": "string" },
+        "hours": { "type": "string" },
+        "deliveryFeeAccra": { "type": "number" },
+        "deliveryFeeOther": { "type": "number" },
+        "referralPoints": { "type": "number" }
+      },
+      "required": ["storeName", "contactPhone", "contactWhatsapp", "contactEmail", "address", "hours", "deliveryFeeAccra", "deliveryFeeOther", "referralPoints"]
+    }
+  },
+  "firestore": {
+    "products": {
+      "schema": "Product",
+      "description": "Inventory products collection"
+    },
+    "repairs": {
+      "schema": "RepairBooking",
+      "description": "Technician repair pipeline bookings"
+    },
+    "orders": {
+      "schema": "Order",
+      "description": "Processed customer orders"
+    },
+    "blogs": {
+      "schema": "BlogPost",
+      "description": "Store tech blog posts"
+    },
+    "users": {
+      "schema": "User",
+      "description": "Customer profiles and loyalty points"
+    },
+    "coupons": {
+      "schema": "Coupon",
+      "description": "Store active coupons"
+    },
+    "settings": {
+      "schema": "Settings",
+      "description": "Global settings document collection"
+    }
+  }
+}
